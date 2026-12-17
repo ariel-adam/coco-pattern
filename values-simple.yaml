@@ -24,7 +24,9 @@ clusterGroup:
     sandbox:
       name: sandboxed-containers-operator
       namespace: openshift-sandboxed-containers-operator
-      source: redhat-operators
+      # OSC 1.14 ships in the OCP 4.21+ redhat-operator-index; ARO 4.20's
+      # default redhat-operators catalog only goes to 1.13.1.
+      source: redhat-operators-421
       channel: stable
       installPlanApproval: Manual 
       csv: sandboxed-containers-operator.v1.14.0

@@ -31,6 +31,31 @@ die()   { echo -e "${RED}[ERROR]${NC} $*"; exit 1; }
 _COCO_AZURE_ENV="${COCO_AZURE_ENV:-$HOME/.config/coco-pattern/azure.env}"
 [ -f "$_COCO_AZURE_ENV" ] && source "$_COCO_AZURE_ENV"
 
+# ── Step 0: OSC 1.14 catalog (not in ARO 4.20 default redhat-operators) ───────
+info "Step 0: Ensuring redhat-operators-421 CatalogSource for OSC 1.14..."
+cat << 'EOF' | oc apply -f -
+apiVersion: operators.coreos.com/v1alpha1
+kind: CatalogSource
+metadata:
+  name: redhat-operators-421
+  namespace: openshift-marketplace
+spec:
+  sourceType: grpc
+  image: registry.redhat.io/redhat/redhat-operator-index:v4.21
+  displayName: Red Hat Operators 4.21
+  publisher: Red Hat
+  updateStrategy:
+    registryPoll:
+      interval: 30m
+EOF
+for i in $(seq 1 40); do
+  STATE=$(oc get catalogsource redhat-operators-421 -n openshift-marketplace \
+    -o jsonpath='{.status.connectionState.lastObservedState}' 2>/dev/null || true)
+  echo "  [$(date +%H:%M:%S)] CatalogSource redhat-operators-421: ${STATE:-pending}"
+  [ "$STATE" = "READY" ] && break
+  sleep 10
+done
+
 # ── Step 1: Deploy CoCo pattern ───────────────────────────────────────────────
 info "Step 1: Deploying CoCo validated pattern..."
 cd "$SCRIPT_DIR"
